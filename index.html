@@ -3,31 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sezar Şifreleme | Furkan Ataşan</title>
+<title>KRİPTO LAB Elite | Furkan Ataşan</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600&display=swap" rel="stylesheet">
 
 <style>
 :root{
---bg:#000;
---card:rgba(0,0,0,0.85);
---text:#00ff88;
---accent:#00ff88;
-}
-
-.light{
---bg:#f4f4f4;
---card:#ffffff;
---text:#111;
---accent:#0077ff;
+--bg: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+--glass: rgba(255,255,255,0.05);
+--text:white;
 }
 
 body{
 margin:0;
-font-family:Consolas, monospace;
+font-family:'Orbitron',sans-serif;
 background:var(--bg);
 color:var(--text);
 overflow-x:hidden;
+transition:0.3s;
 }
 
+/* Matrix Canvas */
 canvas{
 position:fixed;
 top:0;
@@ -35,208 +30,299 @@ left:0;
 z-index:-1;
 }
 
+/* Container */
 .container{
-max-width:700px;
-margin:auto;
-padding:20px;
-text-align:center;
+width:95%;
+max-width:900px;
+margin:40px auto;
+background:var(--glass);
+backdrop-filter:blur(20px);
+padding:30px;
+border-radius:20px;
+box-shadow:0 0 40px rgba(0,255,255,0.3);
 }
 
-.card{
-background:var(--card);
-padding:25px;
-border-radius:15px;
-margin-top:20px;
-backdrop-filter:blur(6px);
-}
+h1{text-align:center;}
+.subtitle{text-align:center;opacity:0.7;margin-bottom:20px;}
 
-textarea{
+select,input,textarea{
 width:100%;
-height:120px;
-border-radius:8px;
+padding:12px;
+margin:8px 0;
+border-radius:10px;
 border:none;
-padding:10px;
-font-size:15px;
-resize:none;
+background:rgba(255,255,255,0.1);
+color:white;
+font-size:14px;
 }
 
-input{
-width:70px;
-padding:6px;
-border-radius:6px;
-border:none;
-text-align:center;
-}
+textarea{height:120px;resize:none;}
 
 button{
-padding:8px 16px;
+padding:10px 14px;
+margin:5px;
 border:none;
-border-radius:6px;
-margin:6px;
-font-weight:bold;
+border-radius:10px;
 cursor:pointer;
-background:var(--accent);
-color:black;
+font-weight:bold;
 }
 
-button:hover{
-transform:scale(1.05);
+.encrypt{background:#00ffcc;}
+.decrypt{background:#ff4b2b;color:white;}
+.copy{background:#444;color:white;}
+.theme{background:#222;color:#00ff88;}
+.hackerBtn{background:black;color:#00ff88;border:1px solid #00ff88;}
+
+.result{
+margin-top:15px;
+padding:12px;
+background:rgba(0,0,0,0.4);
+border-radius:10px;
+min-height:60px;
+word-wrap:break-word;
 }
 
-.hidden{display:none;}
-
-#gecmis{
-text-align:left;
+.history{
+margin-top:20px;
+background:rgba(0,0,0,0.3);
+padding:10px;
+border-radius:10px;
 max-height:150px;
 overflow-y:auto;
 font-size:13px;
-margin-top:10px;
+}
+
+.history div{
+padding:4px;
+cursor:pointer;
+border-bottom:1px solid rgba(255,255,255,0.1);
+}
+
+.history div:hover{
+background:rgba(255,255,255,0.1);
+}
+
+/* DARK THEME */
+.dark-theme{
+background:#1a1a2e !important;
+}
+
+/* HACKER MODE */
+.hacker-mode{
+background:black !important;
+color:#00ff88 !important;
+}
+
+.hacker-mode .container{
+background:black;
+border:1px solid #00ff88;
+box-shadow:0 0 20px #00ff88;
+}
+
+.hacker-mode input,
+.hacker-mode textarea,
+.hacker-mode select{
+background:black;
+color:#00ff88;
+border:1px solid #00ff88;
 }
 </style>
 </head>
-
 <body>
 
 <canvas id="matrix"></canvas>
 
 <div class="container">
+<h1>🔐 KRİPTO LAB</h1>
+<div class="subtitle">Elite Hacker Edition</div>
 
-<div id="giris" class="card">
-<h1>SEZAR ŞİFRELEME</h1>
-<h3>By Furkan Ataşan</h3>
-<p>
-1️⃣ Metni gir<br>
-2️⃣ Kaydırma sayısını seç<br>
-3️⃣ Şifrele / Deşifrele<br>
-4️⃣ Sonuç otomatik kopyalanır
-</p>
-<button onclick="baslat()">Başla</button>
-</div>
+<button class="theme" onclick="temaDegistir()">🌙 Tema</button>
+<button class="hackerBtn" onclick="hackerMode()">🖥️ Hacker Mod</button>
 
-<div id="app" class="hidden">
+<select id="yontem" onchange="uiGuncelle()">
+<option value="">Şifreleme Yöntemi Seç</option>
+<option value="sezar">Sezar</option>
+<option value="atbash">Atbash</option>
+<option value="a1z29">A1Z29</option>
+<option value="vigenere">Vigenere</option>
+</select>
 
-<div class="card">
-<h2>Sezar Şifreleme</h2>
+<div id="ozelUI"></div>
 
-<textarea id="metin"></textarea><br><br>
-Kaydırma: <input type="number" id="kaydirma" value="3"><br><br>
+<textarea id="metin" placeholder="Metin gir..."
+oninput="canliSifre(); playSound();"></textarea>
 
-<button onclick="islem(true)">Şifrele</button>
-<button onclick="islem(false)">Deşifrele</button>
-<button onclick="tema()">Tema</button>
-<button onclick="ana()">Ana Sayfa</button>
+<button class="encrypt" onclick="islem(true)">Şifrele</button>
+<button class="decrypt" onclick="islem(false)">Çöz</button>
+<button class="copy" onclick="kopyala()">📋 Kopyala</button>
 
-<h3>Sonuç</h3>
-<p id="sonuc"></p>
+<div class="result" id="sonuc"></div>
 
-<h3>Şifre Geçmişi</h3>
-<div id="gecmis"></div>
+<h3>📜 Şifre Geçmişi</h3>
+<div class="history" id="gecmis"></div>
 
-</div>
-</div>
 </div>
 
 <script>
-// MATRIX ANİMASYON
+const alf="abcçdefgğhıijklmnoöprsştuüvyz";
+let mevcutIslem=true;
+
+/* MATRIX */
 const canvas=document.getElementById("matrix");
 const ctx=canvas.getContext("2d");
 canvas.height=window.innerHeight;
 canvas.width=window.innerWidth;
-
-const letters="01";
+const letters="01KRIPTOLABFURKAN";
 const fontSize=14;
 const columns=canvas.width/fontSize;
-const drops=Array(Math.floor(columns)).fill(1);
+const drops=[];
+for(let x=0;x<columns;x++) drops[x]=1;
 
 function draw(){
 ctx.fillStyle="rgba(0,0,0,0.05)";
 ctx.fillRect(0,0,canvas.width,canvas.height);
 ctx.fillStyle="#00ff88";
 ctx.font=fontSize+"px monospace";
-
 for(let i=0;i<drops.length;i++){
 const text=letters[Math.floor(Math.random()*letters.length)];
 ctx.fillText(text,i*fontSize,drops[i]*fontSize);
-if(drops[i]*fontSize>canvas.height && Math.random()>0.975)
-drops[i]=0;
+if(drops[i]*fontSize>canvas.height && Math.random()>0.975) drops[i]=0;
 drops[i]++;
 }
 }
 setInterval(draw,33);
 
-// TÜRK ALFABE
-const kucuk="abcçdefgğhıijklmnoöprsştuüvyz";
-const buyuk="ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
-let gecmisList=[];
-
-// SES
-function beep(){
-let ctxAudio=new (window.AudioContext||window.webkitAudioContext)();
-let osc=ctxAudio.createOscillator();
-osc.type="square";
-osc.frequency.value=800;
-osc.connect(ctxAudio.destination);
-osc.start();
-setTimeout(()=>{osc.stop();ctxAudio.close();},30);
+/* SES */
+function playSound(){
+const audio=new Audio("https://www.soundjay.com/button/sounds/button-16.mp3");
+audio.volume=0.08;
+audio.play();
 }
 
-function baslat(){
-document.getElementById("giris").classList.add("hidden");
-document.getElementById("app").classList.remove("hidden");
+/* UI */
+function uiGuncelle(){
+let y=yontem.value;
+let ui=document.getElementById("ozelUI");
+ui.innerHTML="";
+if(y=="sezar") ui.innerHTML='<input type="number" id="anahtar" value="3">';
+if(y=="vigenere") ui.innerHTML='<input type="text" id="anahtar" placeholder="Anahtar">';
 }
 
-function ana(){
-document.getElementById("app").classList.add("hidden");
-document.getElementById("giris").classList.remove("hidden");
+/* CANLI */
+function canliSifre(){islem(mevcutIslem);}
+
+/* ŞİFRELER */
+function sezar(text,k){
+k=parseInt(k)||0;
+text=text.toLowerCase();
+return [...text].map(c=>{
+let i=alf.indexOf(c);
+if(i!=-1){
+let yeni=(i+k)%29;
+if(yeni<0) yeni+=29;
+return alf[yeni];
+}
+return c;
+}).join("");
 }
 
-function tema(){
-document.body.classList.toggle("light");
+function atbash(text){
+text=text.toLowerCase();
+return [...text].map(c=>{
+let i=alf.indexOf(c);
+return i!=-1?alf[28-i]:c;
+}).join("");
 }
 
-function sezar(metin,kaydirma){
-let sonuc="";
-for(let harf of metin){
-if(kucuk.includes(harf)){
-let i=(kucuk.indexOf(harf)+kaydirma+29)%29;
-sonuc+=kucuk[i];
-}
-else if(buyuk.includes(harf)){
-let i=(buyuk.indexOf(harf)+kaydirma+29)%29;
-sonuc+=buyuk[i];
-}
-else{
-sonuc+=harf;
-}
-}
-return sonuc;
+function a1z29_encode(text){
+text=text.toLowerCase();
+return [...text].map(c=>{
+let i=alf.indexOf(c);
+if(i!=-1) return i+1;
+if(c===" ") return "/";
+return c;
+}).join(" ");
 }
 
-function islem(sifreleme){
-let metin=document.getElementById("metin").value;
-let kaydirma=parseInt(document.getElementById("kaydirma").value);
-if(!sifreleme) kaydirma=-kaydirma;
-
-let hedef=sezar(metin,kaydirma);
-let sonucEl=document.getElementById("sonuc");
-sonucEl.innerHTML="";
-
-let i=0;
-let interval=setInterval(()=>{
-sonucEl.innerHTML+=hedef[i];
-beep();
-i++;
-if(i>=hedef.length){
-clearInterval(interval);
-navigator.clipboard.writeText(hedef);
-
-// geçmişe ekle
-gecmisList.unshift(hedef);
-if(gecmisList.length>5) gecmisList.pop();
-document.getElementById("gecmis").innerHTML=
-gecmisList.map(x=>"- "+x).join("<br>");
+function a1z29_decode(text){
+return text.split(" ").map(n=>{
+if(n==="/") return " ";
+let i=parseInt(n)-1;
+return (!isNaN(i)&&i>=0&&i<29)?alf[i]:"";
+}).join("");
 }
-},30);
+
+function vigenere(text,key,enc=true){
+if(!key) return text;
+text=text.toLowerCase();
+key=key.toLowerCase();
+let j=0;
+return [...text].map(c=>{
+let i=alf.indexOf(c);
+if(i!=-1){
+let k=alf.indexOf(key[j%key.length]);
+if(!enc) k=-k;
+let yeni=(i+k)%29;
+if(yeni<0) yeni+=29;
+j++;
+return alf[yeni];
+}
+return c;
+}).join("");
+}
+
+/* ANA İŞLEM */
+function islem(enc){
+mevcutIslem=enc;
+let y=yontem.value;
+let text=metin.value;
+let key=document.getElementById("anahtar")?.value||"";
+let result="";
+
+if(y=="sezar") result=sezar(text,enc?key:-key);
+if(y=="atbash") result=atbash(text);
+if(y=="a1z29") result=enc?a1z29_encode(text):a1z29_decode(text);
+if(y=="vigenere") result=vigenere(text,key,enc);
+
+sonuc.innerText=result;
+gecmisEkle(result);
+}
+
+/* GEÇMİŞ */
+function gecmisEkle(text){
+if(!text) return;
+let div=document.createElement("div");
+div.innerText=text;
+div.onclick=()=>{metin.value=text;};
+gecmis.prepend(div);
+}
+
+/* KOPYALA */
+function kopyala(){
+navigator.clipboard.writeText(sonuc.innerText);
+}
+
+/* TEMA */
+function temaDegistir(){
+document.body.classList.toggle("dark-theme");
+localStorage.setItem("darkTheme",
+document.body.classList.contains("dark-theme"));
+}
+
+/* HACKER MOD */
+function hackerMode(){
+document.body.classList.toggle("hacker-mode");
+localStorage.setItem("hackerMode",
+document.body.classList.contains("hacker-mode"));
+}
+
+/* YÜKLENİNCE */
+window.onload=function(){
+if(localStorage.getItem("darkTheme")==="true")
+document.body.classList.add("dark-theme");
+
+if(localStorage.getItem("hackerMode")==="true")
+document.body.classList.add("hacker-mode");
 }
 </script>
 
