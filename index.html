@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sezar Şifreleme | Furkan Ataşan</title>
+
+<style>
+:root{
+--bg:#000;
+--card:rgba(0,0,0,0.85);
+--text:#00ff88;
+--accent:#00ff88;
+}
+
+.light{
+--bg:#f4f4f4;
+--card:#ffffff;
+--text:#111;
+--accent:#0077ff;
+}
+
+body{
+margin:0;
+font-family:Consolas, monospace;
+background:var(--bg);
+color:var(--text);
+overflow-x:hidden;
+}
+
+canvas{
+position:fixed;
+top:0;
+left:0;
+z-index:-1;
+}
+
+.container{
+max-width:700px;
+margin:auto;
+padding:20px;
+text-align:center;
+}
+
+.card{
+background:var(--card);
+padding:25px;
+border-radius:15px;
+margin-top:20px;
+backdrop-filter:blur(6px);
+}
+
+textarea{
+width:100%;
+height:120px;
+border-radius:8px;
+border:none;
+padding:10px;
+font-size:15px;
+resize:none;
+}
+
+input{
+width:70px;
+padding:6px;
+border-radius:6px;
+border:none;
+text-align:center;
+}
+
+button{
+padding:8px 16px;
+border:none;
+border-radius:6px;
+margin:6px;
+font-weight:bold;
+cursor:pointer;
+background:var(--accent);
+color:black;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+.hidden{display:none;}
+
+#gecmis{
+text-align:left;
+max-height:150px;
+overflow-y:auto;
+font-size:13px;
+margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="matrix"></canvas>
+
+<div class="container">
+
+<div id="giris" class="card">
+<h1>SEZAR ŞİFRELEME</h1>
+<h3>By Furkan Ataşan</h3>
+<p>
+1️⃣ Metni gir<br>
+2️⃣ Kaydırma sayısını seç<br>
+3️⃣ Şifrele / Deşifrele<br>
+4️⃣ Sonuç otomatik kopyalanır
+</p>
+<button onclick="baslat()">Başla</button>
+</div>
+
+<div id="app" class="hidden">
+
+<div class="card">
+<h2>Sezar Şifreleme</h2>
+
+<textarea id="metin"></textarea><br><br>
+Kaydırma: <input type="number" id="kaydirma" value="3"><br><br>
+
+<button onclick="islem(true)">Şifrele</button>
+<button onclick="islem(false)">Deşifrele</button>
+<button onclick="tema()">Tema</button>
+<button onclick="ana()">Ana Sayfa</button>
+
+<h3>Sonuç</h3>
+<p id="sonuc"></p>
+
+<h3>Şifre Geçmişi</h3>
+<div id="gecmis"></div>
+
+</div>
+</div>
+</div>
+
+<script>
+// MATRIX ANİMASYON
+const canvas=document.getElementById("matrix");
+const ctx=canvas.getContext("2d");
+canvas.height=window.innerHeight;
+canvas.width=window.innerWidth;
+
+const letters="01";
+const fontSize=14;
+const columns=canvas.width/fontSize;
+const drops=Array(Math.floor(columns)).fill(1);
+
+function draw(){
+ctx.fillStyle="rgba(0,0,0,0.05)";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="#00ff88";
+ctx.font=fontSize+"px monospace";
+
+for(let i=0;i<drops.length;i++){
+const text=letters[Math.floor(Math.random()*letters.length)];
+ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+if(drops[i]*fontSize>canvas.height && Math.random()>0.975)
+drops[i]=0;
+drops[i]++;
+}
+}
+setInterval(draw,33);
+
+// TÜRK ALFABE
+const kucuk="abcçdefgğhıijklmnoöprsştuüvyz";
+const buyuk="ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+let gecmisList=[];
+
+// SES
+function beep(){
+let ctxAudio=new (window.AudioContext||window.webkitAudioContext)();
+let osc=ctxAudio.createOscillator();
+osc.type="square";
+osc.frequency.value=800;
+osc.connect(ctxAudio.destination);
+osc.start();
+setTimeout(()=>{osc.stop();ctxAudio.close();},30);
+}
+
+function baslat(){
+document.getElementById("giris").classList.add("hidden");
+document.getElementById("app").classList.remove("hidden");
+}
+
+function ana(){
+document.getElementById("app").classList.add("hidden");
+document.getElementById("giris").classList.remove("hidden");
+}
+
+function tema(){
+document.body.classList.toggle("light");
+}
+
+function sezar(metin,kaydirma){
+let sonuc="";
+for(let harf of metin){
+if(kucuk.includes(harf)){
+let i=(kucuk.indexOf(harf)+kaydirma+29)%29;
+sonuc+=kucuk[i];
+}
+else if(buyuk.includes(harf)){
+let i=(buyuk.indexOf(harf)+kaydirma+29)%29;
+sonuc+=buyuk[i];
+}
+else{
+sonuc+=harf;
+}
+}
+return sonuc;
+}
+
+function islem(sifreleme){
+let metin=document.getElementById("metin").value;
+let kaydirma=parseInt(document.getElementById("kaydirma").value);
+if(!sifreleme) kaydirma=-kaydirma;
+
+let hedef=sezar(metin,kaydirma);
+let sonucEl=document.getElementById("sonuc");
+sonucEl.innerHTML="";
+
+let i=0;
+let interval=setInterval(()=>{
+sonucEl.innerHTML+=hedef[i];
+beep();
+i++;
+if(i>=hedef.length){
+clearInterval(interval);
+navigator.clipboard.writeText(hedef);
+
+// geçmişe ekle
+gecmisList.unshift(hedef);
+if(gecmisList.length>5) gecmisList.pop();
+document.getElementById("gecmis").innerHTML=
+gecmisList.map(x=>"- "+x).join("<br>");
+}
+},30);
+}
+</script>
+
+</body>
+</html>
